@@ -8,14 +8,14 @@
 
   - name: Install LibJSonCpp package on OpenSUSE/SUSE Linux
     zypper:
-      name: libjsoncpp26
+      name: libjsoncpp27
       state: present
     when:
     - ansible_facts['distribution'].find("openSUSE") != -1
 
   - name: Install LibJSonCpp package on Raspberian Linux
     apt:
-      name: libjsoncpp26
+      name: libjsoncpp27
       state: present
     when:
     - ansible_facts['distribution'].find("openSUSE") == -1

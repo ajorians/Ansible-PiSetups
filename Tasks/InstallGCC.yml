@@ -9,8 +9,8 @@
   - name: Install GCC packages on OpenSUSE/SUSE Linux
     zypper:
       name:
-        - gcc13
-        - gcc13-c++
+        - gcc16
+        - gcc16-c++
       state: present
     when:
     - ansible_facts['distribution'].find("openSUSE") != -1
@@ -18,15 +18,15 @@
   - name: Install GCC package on Raspberian Linux
     apt:
       name:
-        - gcc-12
-        - g++-12
+        - gcc-16
+        - g++-16
       state: present
     when:
     - ansible_facts['distribution'].find("openSUSE") == -1
 
   - name: Create a symbolic link
     ansible.builtin.file:
-      src: /usr/bin/gcc-13
+      src: /usr/bin/gcc-16
       dest: /usr/bin/gcc
       state: link
     when:
@@ -34,7 +34,7 @@
 
   - name: Create a symbolic link
     ansible.builtin.file:
-      src: /usr/bin/g++-13
+      src: /usr/bin/g++-16
       dest: /usr/bin/g++
       state: link
     when:
@@ -42,7 +42,7 @@
 
   - name: Create a symbolic link
     ansible.builtin.file:
-      src: /usr/bin/gcc-13
+      src: /usr/bin/gcc-16
       dest: /usr/bin/cc
       state: link
     when:
@@ -50,7 +50,7 @@
 
   - name: Create a symbolic link
     ansible.builtin.file:
-      src: /usr/bin/g++-13
+      src: /usr/bin/g++-16
       dest: /usr/bin/c++
       state: link
     when:

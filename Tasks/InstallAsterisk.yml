@@ -5,7 +5,7 @@
 - name: Install Asterisk
   hosts: all
   vars:
-     asterisk_version: "asterisk-23.3.0"
+     asterisk_version: "asterisk-24.0.0"
   tasks:
 
 #Install some prerequesits
@@ -138,6 +138,20 @@
   - name: Install UnixODBC package on Raspberian Linux
     apt:
       name: unixodbc
+      state: present
+    when:
+    - ansible_facts['distribution'].find("openSUSE") == -1
+
+  - name: Install Patch package on OpenSUSE/SUSE Linux
+    zypper:
+      name: patch
+      state: present
+    when:
+    - ansible_facts['distribution'].find("openSUSE") != -1
+
+  - name: Install Patch package on Raspberian Linux
+    apt:
+      name: patch
       state: present
     when:
     - ansible_facts['distribution'].find("openSUSE") == -1
