@@ -1,0 +1,8 @@
+services:
+  it-tools:
+    image: ghcr.io/corentinth/it-tools:latest
+    container_name: it-tools
+    restart: unless-stopped
+    ports:
+      - "9015:80" # <Host Port>:<Container Port>
+

@@ -1,0 +1,53 @@
+# Run with
+# ansible-playbook SetupITTools.yml
+# https://it-tools.tech/
+
+---
+- name: Setup IT-Tools
+  hosts: all
+  tasks:
+
+  - name: Create directory for data
+    file:
+      path: "{{ item }}"
+      state: directory
+      owner: ajorians
+      group: users
+      mode: 0777
+    loop:
+      - /opt/DockerSwarmData/ittools
+      - /root/docker
+      - /root/docker/ittools
+
+  - name: Copy the docker-compose file with owner and permissions
+    ansible.builtin.copy:
+      src: docker-compose.yml
+      dest: /root/docker/ittools
+      owner: ajorians
+      group: users
+      mode: 0777
+
+  - name: Deploy IT-Tools from a compose file
+    community.docker.docker_compose_v2:
+      project_src: /root/docker/ittools
+
+  - name: Make Apache VHost file
+    ansible.builtin.copy:
+      dest: /etc/apache2/vhosts.d/ittools.conf
+      force: false
+      content: |
+        <VirtualHost *:80>
+          ServerName ittools.orians.org
+          ServerAlias ittools.stage.orians.org ittools
+          ProxyPass / http://127.0.0.1:9015/
+          ProxyPassReverse / http://127.0.0.1:9015/
+        </VirtualHost>
+#    notify:
+#    - Restart Apache2 service
+
+#  handlers:
+#    - name: Restart Apache2 service
+#      ansible.builtin.systemd:
+#        state: restarted
+#        name: apache2
+
