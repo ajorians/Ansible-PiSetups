@@ -1,0 +1,19 @@
+# Run with:
+# ansible-playbook SetHostname.yml
+
+---
+- name: Sets the hostname
+  hosts: all
+  tasks:
+    - name: Set the system hostname
+      ansible.builtin.hostname:
+        name: "{{ inventory_hostname_short }}"
+
+    - name: Update /etc/hosts to map 127.0.0.1 to the new hostname
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.0\.1'
+        line: "127.0.0.1 {{ inventory_hostname_short }} {{ inventory_hostname }} localhost localhost.localdomain"
+        state: present
+
+
