@@ -1,0 +1,29 @@
+# Run with:
+# ansible-playbook SetupWSDD.yml
+
+---
+- name: Setup Windows Discovery
+  hosts: all
+  tasks:
+
+  - name: Install wsdd package via zypper
+    community.general.zypper:
+      name: wsdd
+      state: present
+
+  - name: Allow WSDD through the firewall
+    ansible.posix.firewalld:
+      service: wsdd
+      state: enabled
+      permanent: true
+      immediate: true
+      zone: public
+    when:
+    - ansible_facts['distribution'].find("openSUSE") != -1
+
+  - name: Enable and start wsdd service
+    ansible.builtin.systemd:
+      name: wsdd
+      state: started
+      enabled: true
+
