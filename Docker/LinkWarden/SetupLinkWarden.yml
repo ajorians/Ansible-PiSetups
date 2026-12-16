@@ -1,0 +1,79 @@
+# Run with
+# ansible-playbook SetupLinkWarden.yml
+# https://linkwarden.app/
+
+---
+- name: Setup LinkWarden
+  hosts: all
+  tasks:
+
+  - name: Create directory for data
+    file:
+      path: "{{ item }}"
+      state: directory
+      owner: ajorians
+      group: users
+      mode: 0777
+    loop:
+      - /opt/DockerSwarmData/linkwarden
+      - /opt/DockerSwarmData/linkwarden/data
+      - /root/docker
+      - /root/docker/linkwarden
+
+  - name: Copy the docker-compose file with owner and permissions
+    ansible.builtin.copy:
+      src: docker-compose.yml
+      dest: /root/docker/linkwarden
+      owner: ajorians
+      group: users
+      mode: 0777
+
+  - name: Copy .env file with owner and permissions
+    ansible.builtin.copy:
+      src: environment.env
+      dest: /root/docker/linkwarden/.env
+      owner: ajorians
+      group: users
+      mode: 0777
+
+  - name: Deploy LinkWarden from a compose file
+    community.docker.docker_compose_v2:
+      project_src: /root/docker/linkwarden
+
+  - name: Make Apache VHost file
+    ansible.builtin.copy:
+      dest: /etc/apache2/vhosts.d/linkwarden.conf
+      force: false
+      content: |
+        <VirtualHost *:80>
+          ServerName linkwarden.orians.org
+          ServerAlias linkwarden
+          ProxyPass / http://127.0.0.1:3000/
+          ProxyPassReverse / http://127.0.0.1:3000/
+        </VirtualHost>
+    when:
+    - ansible_facts['distribution'].find("openSUSE") != -1
+    notify:
+    - Restart Apache2 service
+
+  - name: Make Apache VHost file
+    ansible.builtin.copy:
+      dest: /etc/apache2/sites-available/linkwarden.conf
+      force: false
+      content: |
+        <VirtualHost *:80>
+          ServerName linkwarden.orians.org
+          ServerAlias linkwarden
+          ProxyPass / http://127.0.0.1:3000/
+          ProxyPassReverse / http://127.0.0.1:3000/
+        </VirtualHost>
+    when:
+    - ansible_facts['distribution'].find("openSUSE") == -1
+    notify:
+    - Restart Apache2 service
+
+  handlers:
+    - name: Restart Apache2 service
+      ansible.builtin.systemd:
+        state: restarted
+        name: apache2
