@@ -1,0 +1,79 @@
+# Run with
+# ansible-playbook SetupLinkding.yml
+# https://linkding.link/
+
+---
+- name: Setup LinkDing
+  hosts: all
+  tasks:
+
+  - name: Create directory for data
+    file:
+      path: "{{ item }}"
+      state: directory
+      owner: ajorians
+      group: users
+      mode: 0777
+    loop:
+      - /opt/DockerSwarmData/linkding
+      - /opt/DockerSwarmData/linkding/data
+      - /root/docker
+      - /root/docker/linkding
+
+  - name: Copy the docker-compose file with owner and permissions
+    ansible.builtin.copy:
+      src: docker-compose.yml
+      dest: /root/docker/linkding
+      owner: ajorians
+      group: users
+      mode: 0777
+
+  - name: Copy .env file with owner and permissions
+    ansible.builtin.copy:
+      src: environment.env
+      dest: /root/docker/linkding/.env
+      owner: ajorians
+      group: users
+      mode: 0777
+
+  - name: Deploy Linkding from a compose file
+    community.docker.docker_compose_v2:
+      project_src: /root/docker/linkding
+
+  - name: Make Apache VHost file
+    ansible.builtin.copy:
+      dest: /etc/apache2/vhosts.d/linkding.conf
+      force: false
+      content: |
+        <VirtualHost *:80>
+          ServerName linkding.orians.org
+          ServerAlias linkding
+          ProxyPass / http://127.0.0.1:9090/
+          ProxyPassReverse / http://127.0.0.1:9090/
+        </VirtualHost>
+    when:
+    - ansible_facts['distribution'].find("openSUSE") != -1
+    notify:
+    - Restart Apache2 service
+
+  - name: Make Apache VHost file
+    ansible.builtin.copy:
+      dest: /etc/apache2/sites-available/linkding.conf
+      force: false
+      content: |
+        <VirtualHost *:80>
+          ServerName linkding.orians.org
+          ServerAlias linkding
+          ProxyPass / http://127.0.0.1:9090/
+          ProxyPassReverse / http://127.0.0.1:9090/
+        </VirtualHost>
+    when:
+    - ansible_facts['distribution'].find("openSUSE") == -1
+    notify:
+    - Restart Apache2 service
+
+  handlers:
+    - name: Restart Apache2 service
+      ansible.builtin.systemd:
+        state: restarted
+        name: apache2
